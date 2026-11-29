@@ -1048,9 +1048,23 @@
     var m = mistaoAtual();
     return (m && m.data_minima) || (N.cat && N.cat.data_minima) || '';
   }
+  var JANELAS_PADRAO = { entrega: ['10h às 12h', '14h às 16h', '18h às 19h'], retirada: ['12h às 13h', '16h às 17h'] };
+  function janelasNovo() {
+    var j = (N && N.cat && N.cat.janelas) || {};
+    var l = j[N.modalidade];
+    return (l && l.length) ? l : JANELAS_PADRAO[N.modalidade] || [];
+  }
+  function htmlJanelaNovo() {
+    var ent = N.modalidade === 'entrega';
+    var lista = janelasNovo().map(function (j) {
+      return '<label class="forma"><input type="radio" name="nv-janela" value="' + esc(j) + '"' + (j === N.janela ? ' checked' : '') + '>' +
+        '<span><span class="nome">' + esc(j) + '</span></span></label>';
+    }).join('');
+    return '<div class="campo" id="c-janela"><fieldset class="formas"><legend>' + (ent ? 'Horário da entrega' : 'Horário da retirada') + '</legend>' + lista + '</fieldset><span class="msg"></span></div>';
+  }
   function guardarNovo() {
     try {
-      var c = {}; ['tamanho', 'codigo', 'data', 'modalidade', 'endereco', 'bairro', 'cep', 'nome', 'whatsapp', 'obs'].forEach(function (k) { c[k] = N[k]; });
+      var c = {}; ['tamanho', 'codigo', 'data', 'modalidade', 'janela', 'endereco', 'bairro', 'cep', 'nome', 'whatsapp', 'obs'].forEach(function (k) { c[k] = N[k]; });
       sessionStorage.setItem(RASCUNHO_KEY, JSON.stringify(c)); // CPF não é guardado
     } catch (e) { /* modo privado: segue sem rascunho */ }
   }
@@ -1069,11 +1083,12 @@
         cat: cat,
         tamanho: tamanhos.indexOf(r.tamanho) >= 0 ? r.tamanho : tamanhos[0],
         codigo: r.codigo || '', data: r.data || '', modalidade: r.modalidade === 'retirada' ? 'retirada' : 'entrega',
-        endereco: r.endereco || '', bairro: r.bairro || '', cep: r.cep || '',
+        janela: r.janela || '', endereco: r.endereco || '', bairro: r.bairro || '', cep: r.cep || '',
         nome: r.nome || '', whatsapp: r.whatsapp || '', cpf: '', obs: r.obs || ''
       };
       if (!mistaoAtual()) N.codigo = '';
       if (N.bairro && !bairroCat(N.bairro)) N.bairro = '';
+      if (N.janela && janelasNovo().indexOf(N.janela) < 0) N.janela = '';
       if (N.data && N.data < dataMinima()) N.data = '';
       renderNovo();
       var h = $('h1', app); if (h) h.focus({ preventScroll: true });
@@ -1154,6 +1169,7 @@
           '<p class="end-det">Não achou seu bairro? Ainda não entregamos lá. Escolha retirada ou fale com a gente.</p>' +
         '</div>' : '') +
       '<p class="end-taxa"><span>Taxa de entrega</span><strong id="nv-taxa">' + (!ent ? 'Sem taxa' : info ? brl(info.valor) : '—') + '</strong></p>' +
+      htmlJanelaNovo() +
     '</section>';
   }
 
@@ -1182,6 +1198,7 @@
     var frete = ent ? (b ? Number(b.valor) : null) : 0;
     var p = partesNome(m);
     var linhas = '<tr><td>' + esc(p.titulo) + ' · ' + esc(m.doces) + ' doces</td><td>' + brl(m.preco) + '</td></tr>' +
+      (N.janela ? '<tr><td>' + (ent ? 'Entrega' : 'Retirada') + '</td><td>' + esc(N.janela) + '</td></tr>' : '') +
       '<tr><td>Taxa de entrega</td><td>' + (frete == null ? '—' : frete ? brl(frete) : 'Sem taxa') + '</td></tr>' +
       '<tr class="total"><td>Total</td><td>' + brl(Number(m.preco) + (frete || 0)) + '</td></tr>';
     return '<section class="cartao resumo-novo" id="nv-resumo" aria-labelledby="t-resnovo">' +
@@ -1246,10 +1263,12 @@
         var sec = $('#t-data').parentNode, t = document.createElement('div'); t.innerHTML = htmlDataNovo();
         sec.parentNode.replaceChild(t.firstChild, sec); ligarData();
       } else if (el.name === 'nv-modalidade') {
-        N.modalidade = el.value;
+        N.modalidade = el.value; N.janela = '';
         var sec2 = $('#t-receber').parentNode, t2 = document.createElement('div'); t2.innerHTML = htmlEntregaNovo();
         sec2.parentNode.replaceChild(t2.firstChild, sec2); ligarEntregaNovo();
         var alvo = app.querySelector('input[name="nv-modalidade"]:checked'); if (alvo) alvo.focus();
+      } else if (el.name === 'nv-janela') {
+        N.janela = el.value; erroEntrega('c-janela', '');
       } else if (el.id === 'nv-bairro') {
         erroEntrega('c-bairro', '');
         var info = bairroCat(N.bairro); $('#nv-taxa').textContent = info ? brl(info.valor) : '—';
@@ -1284,6 +1303,7 @@
       e('c-bairro', N.bairro ? '' : 'Escolha o bairro.');
       e('c-cep', N.cep.length === 8 ? '' : 'CEP com 8 números.');
     }
+    e('c-janela', N.janela && janelasNovo().indexOf(N.janela) >= 0 ? '' : 'Escolha o horário.');
     var nome = N.nome.trim();
     e('c-nome', nome.split(/\s+/).length < 2 || nome.length < 5 ? 'Informe nome e sobrenome.' : '');
     var tel = N.whatsapp.replace(/^55(?=\d{10,11}$)/, '');
@@ -1306,7 +1326,7 @@
       return;
     }
     var corpo = {
-      codigo: N.codigo, data_entrega: N.data, modalidade: N.modalidade,
+      codigo: N.codigo, data_entrega: N.data, modalidade: N.modalidade, janela: N.janela,
       nome: N.nome.trim().replace(/\s+/g, ' '), whatsapp: N.whatsapp, cpf: N.cpf,
       observacoes: N.obs.trim(), site: ($('#nv-site') || {}).value || ''
     };

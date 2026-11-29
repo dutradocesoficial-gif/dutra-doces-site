@@ -159,7 +159,7 @@ window.DutraMock = (function () {
         return { codigo: m[0], doces: m[1], preco: m[2], titulo: m[3], composicao: m[4], data_minima: dataMinima(m[1]) };
       }),
       data_minima: dataMinima(50),
-      bairros: BAIRROS, endereco_retirada: RETIRADA, desconto_pix_percentual: 5, minutos_reserva: 60
+      bairros: BAIRROS, janelas: { entrega: ['10h às 12h', '14h às 16h', '18h às 19h'], retirada: ['12h às 13h', '16h às 17h'] }, endereco_retirada: RETIRADA, desconto_pix_percentual: 5, minutos_reserva: 60
     };
   }
   function cpfOk(c) {
@@ -175,6 +175,8 @@ window.DutraMock = (function () {
     var tel = String(c.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
     if (tel.length !== 11) return erro(400, 'telefone_invalido', 'Informe o WhatsApp com DDD.');
     if (!cpfOk(String(c.cpf || ''))) return erro(400, 'cpf_invalido', 'CPF inválido.');
+    var JAN = { entrega: ['10h às 12h', '14h às 16h', '18h às 19h'], retirada: ['12h às 13h', '16h às 17h'] };
+    if ((JAN[c.modalidade] || []).indexOf(c.janela) < 0) return erro(400, 'dados_invalidos', 'Escolha o horário.', { campo: 'janela' });
     var min = dataMinima(m[1]);
     if (!c.data_entrega || c.data_entrega < min) return erro(400, 'antes_do_prazo', 'Para esse mistão, a primeira data é ' + min.slice(8, 10) + '/' + min.slice(5, 7) + '.', { data_minima: min });
     var frete = 0, bairro = null;
