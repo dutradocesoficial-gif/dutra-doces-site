@@ -460,7 +460,7 @@
     var lista = p.bairros_atendidos || [];
     var opcoes = '<option value="">Escolha o bairro</option>' + lista.map(function (b) {
       return '<option value="' + esc(b.bairro) + '"' + (b.bairro === r.bairro ? ' selected' : '') + '>' +
-        esc(b.bairro) + ' · ' + brl(b.valor) + '</option>';
+        esc(b.bairro) + '</option>';
     }).join('');
     var info = bairroInfo(r.bairro);
     var ent = r.modalidade === 'entrega';
@@ -1132,7 +1132,7 @@
     var ent = N.modalidade === 'entrega';
     var info = bairroCat(N.bairro);
     var opcoes = '<option value="">Escolha o bairro</option>' + (N.cat.bairros || []).map(function (b) {
-      return '<option value="' + esc(b.bairro) + '"' + (b.bairro === N.bairro ? ' selected' : '') + '>' + esc(b.bairro) + ' · ' + brl(b.valor) + '</option>';
+      return '<option value="' + esc(b.bairro) + '"' + (b.bairro === N.bairro ? ' selected' : '') + '>' + esc(b.bairro) + '</option>';
     }).join('');
     return '<section class="cartao" aria-labelledby="t-receber">' +
       '<h2 id="t-receber"><span>3 · Como você quer <em>receber?</em></span></h2>' +
