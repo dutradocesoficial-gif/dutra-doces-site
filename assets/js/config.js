@@ -11,7 +11,7 @@ window.DUTRA_SITE = {
 
   // Endereço que recebe os cadastros (revenda e atendimento) em JSON, via POST.
   // Ex.: 'https://SEU-N8N/webhook/site-lead'. Vazio = o lead segue só pelo WhatsApp.
-  LEAD_WEBHOOK: '',
+  LEAD_WEBHOOK: 'https://n8n.mateusbalta.com/webhook/site-lead',
 
   // Festas: preço do cento por linha. O site mostra o valor por unidade.
   PRECOS_FESTA: { tradicionais: 190, gourmet: 270, finos: 290 },
