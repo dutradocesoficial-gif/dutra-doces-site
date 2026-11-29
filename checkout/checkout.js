@@ -129,7 +129,10 @@
   /* ------------------------------------------------------------------
    * API (n8n) — contrato em checkout/README.md
    * ------------------------------------------------------------------ */
-  function ErroApi(status, erro, mensagem) { this.status = status; this.erro = erro; this.mensagem = mensagem; }
+  function ErroApi(status, erro, mensagem, extra) {
+    this.status = status; this.erro = erro; this.mensagem = mensagem;
+    if (extra) { this.campo = extra.campo; this.proximas_datas = extra.proximas_datas; this.data_minima = extra.data_minima; }
+  }
   function ErroRede() { this.rede = true; }
 
   function api(metodo, rota, corpo) {
@@ -145,7 +148,7 @@
       return r.text().then(function (txt) {
         var json = null;
         try { json = txt ? JSON.parse(txt) : {}; } catch (e) { json = null; }
-        if (!r.ok) throw new ErroApi(r.status, (json && json.erro) || 'erro', (json && json.mensagem) || 'Algo deu errado. Tente de novo em instantes.');
+        if (!r.ok) throw new ErroApi(r.status, (json && json.erro) || 'erro', (json && json.mensagem) || 'Algo deu errado. Tente de novo em instantes.', json);
         if (!json) throw new ErroApi(r.status, 'resposta_invalida', 'Algo deu errado. Tente de novo em instantes.');
         return json;
       });
@@ -154,12 +157,9 @@
   var tk = function () { return encodeURIComponent(S.token); };
 
   /* ------------------------------------------------------------------
-   * Rodapé (todas as telas)
+   * Faixa de aviso do modo de teste
    * ------------------------------------------------------------------ */
-  function renderRodape() {
-    var v = CFG.VENDEDOR || {};
-    $('#rodape').innerHTML = esc(v.nome_fantasia || 'Dutra Doces') + ' · CNPJ ' + esc(v.cnpj || '') + ' · ' + esc(v.cidade || '') +
-      ' · <a href="/checkout/termos.html" target="_blank" rel="noopener">Termos e políticas</a>';
+  function renderFaixaTeste() {
     if (CFG.MOCK) {
       var b = document.createElement('div');
       b.className = 'aviso info faixa-teste';
@@ -188,7 +188,8 @@
     app.innerHTML =
       '<section class="tela-msg">' +
         '<div class="icone" aria-hidden="true">' + (o.icone || '') + '</div>' +
-        '<h1 class="titulo" tabindex="-1">' + esc(o.titulo) + '</h1>' +
+        '<h1 class="titulo" tabindex="-1">' + (o.tituloHtml || esc(o.titulo)) + '</h1>' +
+        '<div class="ornamento" aria-hidden="true"><span></span></div>' +
         (o.textos || []).map(function (t) { return '<p>' + t + '</p>'; }).join('') +
         '<div class="botoes">' + (o.botoes || '') + '</div>' +
       '</section>';
@@ -200,10 +201,11 @@
   function telaInvalido() {
     S.encerrado = true; pararTudo(); destravar();
     telaMensagem({
-      icone: '🍫', titulo: 'Link não encontrado',
+      icone: '🍫', titulo: 'Link não encontrado', tituloHtml: 'Link não <em>encontrado</em>',
       textos: ['Não encontramos o pedido deste link. Ele pode ter sido digitado incompleto.',
                'Chama a gente no WhatsApp que resolvemos rapidinho!'],
-      botoes: botaoWhats('Oi! Recebi um link de pagamento da Dutra Doces, mas ele não abriu.', 'Falar com a Dutra', true)
+      botoes: '<a class="botao cheio" href="/checkout">Fazer um pedido aqui</a>' +
+        botaoWhats('Oi! Recebi um link de pagamento da Dutra Doces, mas ele não abriu.', 'Falar com a Dutra')
     });
   }
 
@@ -211,7 +213,7 @@
     S.encerrado = true; pararTudo(); destravar();
     var n = S.pedido && S.pedido.numero;
     telaMensagem({
-      icone: '⏳', titulo: 'Sua reserva expirou',
+      icone: '⏳', titulo: 'Sua reserva expirou', tituloHtml: 'Sua reserva <em>expirou</em>',
       textos: ['O tempo para garantir este pedido acabou e a vaga foi liberada.',
                'Mas não se preocupe: fale com a gente que vemos se ainda dá para encaixar seus doces.'],
       botoes: botaoWhats(n ? 'Oi! Meu link do pedido ' + n + ' expirou, ainda dá para garantir?' : 'Oi! Meu link de pagamento expirou, ainda dá para garantir?', 'Falar com a Dutra', true),
@@ -223,7 +225,7 @@
     S.encerrado = true; pararTudo(); destravar();
     var n = S.pedido && S.pedido.numero;
     telaMensagem({
-      icone: '🍬', titulo: 'Pedido cancelado',
+      icone: '🍬', titulo: 'Pedido cancelado', tituloHtml: 'Pedido <em>cancelado</em>',
       textos: ['Este pedido foi cancelado e não pode mais ser pago por este link.',
                'Se foi engano ou quiser fazer um novo pedido, fale com a gente.'],
       botoes: botaoWhats(n ? 'Oi! Meu pedido ' + n + ' aparece como cancelado. Pode me ajudar?' : 'Oi! Meu pedido aparece como cancelado. Pode me ajudar?', 'Falar com a Dutra', true)
@@ -241,7 +243,7 @@
       ? 'Pedido nº ' + esc(p.numero) + ' garantido' + (p.data_entrega ? ' para ' + esc(p.data_entrega) : '') + '.'
       : 'Seu pedido está garantido.';
     telaMensagem({
-      icone: '🎉', titulo: 'Pagamento confirmado!',
+      icone: '🎉', titulo: 'Pagamento confirmado!', tituloHtml: 'Pagamento <em>confirmado!</em>',
       textos: ['<strong>' + linha + '</strong>', 'Você vai receber a confirmação no WhatsApp.', 'Obrigada por adoçar seus momentos com a Dutra Doces ★'],
       botoes: botaoWhats(p.numero ? 'Oi! Acabei de pagar o pedido ' + p.numero + '.' : '', 'Falar com a Dutra'),
       anunciar: 'Pagamento confirmado! ' + linha.replace(/<[^>]+>/g, '')
@@ -251,7 +253,7 @@
   function telaErroRede(tentarDeNovo) {
     pararTudo(); destravar();
     telaMensagem({
-      icone: '📶', titulo: 'Sem conexão',
+      icone: '📶', titulo: 'Sem conexão', tituloHtml: 'Sem <em>conexão</em>',
       textos: ['Não conseguimos conectar. Confira sua internet e tente de novo.'],
       botoes: '<button type="button" class="botao cheio" id="btn-tentar">Tentar de novo</button>' + botaoWhats('Oi! Estou tentando pagar meu pedido pelo link, mas a página não carrega.', 'Falar com a Dutra'),
       anunciar: 'Não conseguimos conectar.'
@@ -270,7 +272,7 @@
 
   var abriuCheckout = false;
   function carregar() {
-    if (!S.token) { telaInvalido(); return; }
+    if (!S.token) { telaNovoPedido(); return; }
     telaCarregando();
     var t0 = Date.now();
     api('GET', 'checkout-dados?p=' + tk()).then(function (d) {
@@ -279,8 +281,8 @@
       tratarStatus(d.status, true);
     }).catch(function (e) {
       if (e && e.rede) return telaErroRede(carregar);
-      if (e && (e.erro === 'link_invalido' || e.status === 404)) return telaInvalido();
       if (e && e.erro === 'link_expirado') return telaExpirado();
+      if (e && (e.erro === 'link_invalido' || e.status === 404)) return telaInvalido();
       telaMensagem({
         icone: '🍫', titulo: 'Ops!',
         textos: [esc(e && e.mensagem || 'Algo deu errado.')],
@@ -379,7 +381,7 @@
     var rotuloPagar = p.parcela === 'sinal' ? 'Sinal a pagar agora' : p.parcela === 'saldo' ? 'Saldo a pagar' : 'A pagar agora';
     linhas += '<tr class="pagar"><td>' + rotuloPagar + '</td><td>' + brl(p.valor_a_pagar) + '</td></tr>';
     return '<section class="cartao" aria-labelledby="t-resumo">' +
-      '<h2 id="t-resumo"><span>Pedido nº ' + esc(p.numero) + '</span>' + etiqueta + '</h2>' +
+      '<h2 id="t-resumo"><span>Seu <em>pedido</em></span>' + etiqueta + '</h2>' +
       '<ul class="itens">' + itens + '</ul>' +
       (p.quantidade_total ? '<p class="oswald" style="color:var(--suave);font-size:.9rem">' + esc(p.quantidade_total) + ' doces no total</p>' : '') +
       '<dl class="info">' +
@@ -397,7 +399,7 @@
         '<p class="oswald">' + esc(FORMAS[p.forma_pagamento] ? FORMAS[p.forma_pagamento].nome : p.forma_pagamento) + '</p></section>';
     }
     var travado = S.pixGerado;
-    return '<section class="cartao" aria-labelledby="t-forma"><h2 id="t-forma">Forma de pagamento</h2>' +
+    return '<section class="cartao" aria-labelledby="t-forma"><h2 id="t-forma">Como você quer <em>pagar?</em></h2>' +
       '<fieldset class="formas"><legend class="sr-only">Escolha a forma de pagamento</legend>' +
       permitidas.map(function (f) {
         return '<label class="forma"><input type="radio" name="forma" value="' + f + '"' +
@@ -574,7 +576,8 @@
     var p = S.pedido;
     app.setAttribute('aria-busy', 'false');
     app.innerHTML =
-      '<h1 class="titulo" tabindex="-1">Finalize seu pedido</h1>' +
+      '<p class="kicker">Pedido nº ' + esc(p.numero) + '</p>' +
+      '<h1 class="titulo" tabindex="-1">Finalize seu <em>pedido</em></h1>' +
       '<p class="sub">' + (p.primeiro_nome ? 'Oi, ' + esc(p.primeiro_nome) + '! ' : '') + 'Falta pouco para garantir seus doces.</p>' +
       '<div class="relogio" id="relogio" role="timer" aria-live="polite" aria-atomic="true">' +
         '<span aria-hidden="true">Sua vaga fica guardada por</span> <strong id="tempo" aria-hidden="true">' + mmss(restanteMs()) + '</strong>' +
@@ -636,7 +639,7 @@
     clearInterval(timers.status); timers.status = null;
     var p = S.pedido;
     if (S.painel === 'pix-inicio') {
-      el.innerHTML = '<h2>Pagar com Pix</h2>' +
+      el.innerHTML = '<h2>Pagar com <em>Pix</em></h2>' +
         '<p style="color:var(--creme)">Geramos um código Pix para você pagar pelo app do seu banco. A confirmação é na hora.</p>' +
         '<div class="botoes"><button type="button" class="botao cheio" id="btn-pix">Gerar Pix de ' + brl(p.valor_a_pagar) + '</button></div>' +
         '<div id="aviso-pix"></div>';
@@ -690,7 +693,7 @@
 
   function renderPix(el) {
     var pix = S.pix;
-    el.innerHTML = '<h2>Pague com Pix</h2>' +
+    el.innerHTML = '<h2>Pague com <em>Pix</em></h2>' +
       '<p class="pix-valor">' + brl(pix.valor) + '</p>' +
       (pix.qr_code_imagem ? '<div class="qr"><img src="' + esc(pix.qr_code_imagem) + '" alt="QR Code do Pix de ' + esc(brl(pix.valor)) + '"></div>' : '') +
       '<label class="sr-only" for="codigo-pix">Código Pix copia e cola</label>' +
@@ -780,7 +783,7 @@
 
   function renderCartao(el) {
     var p = S.pedido;
-    el.innerHTML = '<h2>Pagar com cartão de crédito</h2>' +
+    el.innerHTML = '<h2>Cartão de <em>crédito</em></h2>' +
       '<form id="form-cartao" novalidate autocomplete="on">' +
         campo('cc-numero', 'Número do cartão', '<input id="cc-numero" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23" aria-describedby="cc-numero-msg"><span class="bandeira" id="cc-bandeira" hidden></span>') +
         campo('cc-nome', 'Nome impresso no cartão', '<input id="cc-nome" autocomplete="cc-name" autocapitalize="characters" spellcheck="false" placeholder="COMO ESTÁ NO CARTÃO" maxlength="60" aria-describedby="cc-nome-msg">') +
@@ -947,7 +950,7 @@
     var nome = $('#cc-nome').value.trim().replace(/\s+/g, ' ');
     var cpf = soDigitos($('#cc-cpf').value);
     var parcelas = parseInt($('#cc-parcelas').value, 10) || 1;
-    var bin = numero.slice(0, 6); // 6 primeiros dígitos: o servidor confere os juros do parcelamento
+    var bin = numero.slice(0, 6); // 6 primeiros dígitos: o n8n usa para achar o plano de parcelas
     var btn = $('#btn-pagar');
     btn.disabled = true; btn.textContent = 'Processando…';
     $('#aviso-cartao').innerHTML = '';
@@ -957,7 +960,7 @@
       .then(function (cripto) {
         numero = null; // não guarda o número em memória além do necessário
         limparCartao();
-        return api('POST', 'checkout-cartao', { token: S.token, cartao_criptografado: cripto, bin: bin, titular_nome: nome, titular_cpf: cpf, parcelas: parcelas });
+        return api('POST', 'checkout-cartao', { token: S.token, cartao_criptografado: cripto, titular_nome: nome, titular_cpf: cpf, parcelas: parcelas, bin: bin });
       }, function (erroCripto) {
         destravar(); btn.disabled = false; atualizarBotaoPagar();
         if (erroCripto && erroCripto.campo) { erroCampo(erroCripto.campo, erroCripto.mensagem); $('#' + erroCripto.campo).focus(); }
@@ -1000,10 +1003,361 @@
   }
 
   /* ------------------------------------------------------------------
+   * Pedido direto (sem link do agente): /checkout sem ?p=
+   * 1. GET  checkout-catalogo → mistões, bairros, prazos
+   * 2. POST checkout-novo     → cria o pedido e devolve { token }
+   * Depois segue o fluxo normal do link (?p=token).
+   * Os valores mostrados aqui são prévia; quem calcula e grava é o banco.
+   * ------------------------------------------------------------------ */
+  var RASCUNHO_KEY = 'dutra-novo-pedido';
+  var N = null; // { cat, tamanho, codigo, data, modalidade, endereco, bairro, cep, nome, whatsapp, cpf, obs }
+
+  function fmtTel(v) {
+    var d = soDigitos(v).replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
+    if (d.length <= 2) return d.length ? '(' + d : '';
+    if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+  }
+  function fmtCpf(v) {
+    var d = soDigitos(v).slice(0, 11);
+    return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+  }
+  function dataBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] : ''; }
+  function diaSemana(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); if (!m) return '';
+    return ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
+  }
+  // "Combo 100 · Especial Chocolate (30 Brigadeiros + …)" → { titulo, composicao }
+  function partesNome(m) {
+    if (m.titulo) return { titulo: m.titulo, composicao: m.composicao || '' };
+    var r = /^(?:Combo\s*\d+\s*·\s*)?([^(]+?)\s*(?:\((.*)\))?$/.exec(m.nome || '');
+    return { titulo: r ? r[1] : (m.nome || ''), composicao: r && r[2] ? r[2] : '' };
+  }
+  function mistaoAtual() {
+    var l = (N && N.cat && N.cat.mistoes) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].codigo === N.codigo) return l[i];
+    return null;
+  }
+  function bairroCat(nome) {
+    var l = (N && N.cat && N.cat.bairros) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].bairro === nome) return l[i];
+    return null;
+  }
+  function dataMinima() {
+    var m = mistaoAtual();
+    return (m && m.data_minima) || (N.cat && N.cat.data_minima) || '';
+  }
+  function guardarNovo() {
+    try {
+      var c = {}; ['tamanho', 'codigo', 'data', 'modalidade', 'endereco', 'bairro', 'cep', 'nome', 'whatsapp', 'obs'].forEach(function (k) { c[k] = N[k]; });
+      sessionStorage.setItem(RASCUNHO_KEY, JSON.stringify(c)); // CPF não é guardado
+    } catch (e) { /* modo privado: segue sem rascunho */ }
+  }
+  function lerRascunho() {
+    try { return JSON.parse(sessionStorage.getItem(RASCUNHO_KEY) || 'null') || {}; } catch (e) { return {}; }
+  }
+
+  function telaNovoPedido() {
+    telaCarregando();
+    api('GET', 'checkout-catalogo').then(function (cat) {
+      var r = lerRascunho();
+      var mistoes = (cat && cat.mistoes) || [];
+      if (!mistoes.length) throw new ErroApi(200, 'sem_mistoes', 'O cardápio está sendo atualizado. Fale com a gente no WhatsApp.');
+      var tamanhos = tamanhosDe(mistoes);
+      N = {
+        cat: cat,
+        tamanho: tamanhos.indexOf(r.tamanho) >= 0 ? r.tamanho : tamanhos[0],
+        codigo: r.codigo || '', data: r.data || '', modalidade: r.modalidade === 'retirada' ? 'retirada' : 'entrega',
+        endereco: r.endereco || '', bairro: r.bairro || '', cep: r.cep || '',
+        nome: r.nome || '', whatsapp: r.whatsapp || '', cpf: '', obs: r.obs || ''
+      };
+      if (!mistaoAtual()) N.codigo = '';
+      if (N.bairro && !bairroCat(N.bairro)) N.bairro = '';
+      if (N.data && N.data < dataMinima()) N.data = '';
+      renderNovo();
+      var h = $('h1', app); if (h) h.focus({ preventScroll: true });
+    }).catch(function (e) {
+      if (e && e.rede) return telaErroRede(telaNovoPedido);
+      telaMensagem({
+        icone: '🍫', titulo: 'Ops!',
+        textos: [esc(e && e.mensagem || 'Não conseguimos carregar o cardápio agora.')],
+        botoes: '<button type="button" class="botao cheio" id="btn-tentar">Tentar de novo</button>' + botaoWhats('Oi! Quero fazer um pedido de mistão.', 'Pedir pelo WhatsApp')
+      });
+      $('#btn-tentar').addEventListener('click', telaNovoPedido);
+    });
+  }
+
+  function tamanhosDe(mistoes) {
+    var t = [];
+    mistoes.forEach(function (m) { if (t.indexOf(m.doces) < 0) t.push(m.doces); });
+    return t.sort(function (a, b) { return a - b; });
+  }
+
+  function htmlMistoes() {
+    var mistoes = N.cat.mistoes;
+    var tamanhos = tamanhosDe(mistoes);
+    var abas = '<div class="tamanhos" role="radiogroup" aria-label="Quantidade de doces">' + tamanhos.map(function (t) {
+      return '<button type="button" role="radio" class="tam" data-tam="' + t + '" aria-checked="' + (t === N.tamanho) + '">' +
+        '<strong>' + t + '</strong><span>doces</span></button>';
+    }).join('') + '</div>';
+    var lista = mistoes.filter(function (m) { return m.doces === N.tamanho; }).map(function (m) {
+      var p = partesNome(m);
+      return '<label class="forma mistao"><input type="radio" name="mistao" value="' + esc(m.codigo) + '"' + (m.codigo === N.codigo ? ' checked' : '') + '>' +
+        '<span class="mistao-txt"><span class="nome">' + esc(p.titulo) + '</span>' +
+          (p.composicao ? '<span class="det">' + esc(p.composicao) + '</span>' : '') + '</span>' +
+        '<span class="mistao-preco">' + brl(m.preco) + '<small>' + brl(m.preco / m.doces) + ' o doce</small></span></label>';
+    }).join('');
+    return '<section class="cartao" aria-labelledby="t-mistao">' +
+      '<h2 id="t-mistao"><span>1 · Escolha seu <em>mistão</em></span></h2>' + abas +
+      '<fieldset class="formas"><legend class="sr-only">Mistões de ' + N.tamanho + ' doces</legend>' + lista + '</fieldset>' +
+      '<div class="campo" id="c-mistao"><span class="msg"></span></div>' +
+      '<p class="end-det">Quer montar com outros sabores ou mais de ' + esc(Math.max.apply(null, tamanhos)) + ' doces? ' +
+        '<a href="' + esc(linkWhats('Oi! Quero um pedido personalizado de doces.')) + '" target="_blank" rel="noopener">Fale com a gente</a>.</p>' +
+    '</section>';
+  }
+
+  function htmlDataNovo() {
+    var min = dataMinima();
+    return '<section class="cartao" aria-labelledby="t-data">' +
+      '<h2 id="t-data"><span>2 · Para <em>quando?</em></span></h2>' +
+      '<div class="campo" id="c-data"><label for="nv-data">Data da entrega ou retirada</label>' +
+        '<input id="nv-data" type="date" min="' + esc(min) + '" value="' + esc(N.data) + '" aria-describedby="nv-data-dica"><span class="msg"></span></div>' +
+      '<p class="end-det" id="nv-data-dica">' + (min ? 'Primeira data disponível: ' + esc(diaSemana(min)) + ', ' + esc(dataBR(min)) + '.' : '') +
+        (N.data ? ' Você escolheu ' + esc(diaSemana(N.data)) + ', ' + esc(dataBR(N.data)) + '.' : '') + '</p>' +
+    '</section>';
+  }
+
+  function htmlEntregaNovo() {
+    var ent = N.modalidade === 'entrega';
+    var info = bairroCat(N.bairro);
+    var opcoes = '<option value="">Escolha o bairro</option>' + (N.cat.bairros || []).map(function (b) {
+      return '<option value="' + esc(b.bairro) + '"' + (b.bairro === N.bairro ? ' selected' : '') + '>' + esc(b.bairro) + ' · ' + brl(b.valor) + '</option>';
+    }).join('');
+    return '<section class="cartao" aria-labelledby="t-receber">' +
+      '<h2 id="t-receber"><span>3 · Como você quer <em>receber?</em></span></h2>' +
+      '<fieldset class="formas"><legend class="sr-only">Entrega ou retirada</legend>' +
+        '<label class="forma"><input type="radio" name="nv-modalidade" value="entrega"' + (ent ? ' checked' : '') + '>' +
+          '<span><span class="nome">Entrega</span><span class="det">Taxa conforme o bairro</span></span></label>' +
+        '<label class="forma"><input type="radio" name="nv-modalidade" value="retirada"' + (!ent ? ' checked' : '') + '>' +
+          '<span><span class="nome">Retirada</span><span class="det">' + esc(N.cat.endereco_retirada || 'Na Dutra Doces') + ' · sem taxa</span></span></label>' +
+      '</fieldset>' +
+      (ent ?
+        '<div class="campos-entrega">' +
+          '<div class="campo" id="c-end"><label for="nv-endereco">Rua, número e complemento</label>' +
+            '<input id="nv-endereco" autocomplete="street-address" maxlength="200" value="' + esc(N.endereco) + '" placeholder="Ex.: Rua 1500, 200, ap 301"><span class="msg"></span></div>' +
+          '<div class="linha2">' +
+            '<div class="campo" id="c-bairro"><label for="nv-bairro">Bairro</label><select id="nv-bairro">' + opcoes + '</select><span class="msg"></span></div>' +
+            '<div class="campo" id="c-cep"><label for="nv-cep">CEP</label>' +
+              '<input id="nv-cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" value="' + esc(fmtCep(N.cep)) + '" placeholder="00000-000"><span class="msg"></span></div>' +
+          '</div>' +
+          '<p class="end-det">Não achou seu bairro? Ainda não entregamos lá. Escolha retirada ou fale com a gente.</p>' +
+        '</div>' : '') +
+      '<p class="end-taxa"><span>Taxa de entrega</span><strong id="nv-taxa">' + (!ent ? 'Sem taxa' : info ? brl(info.valor) : '—') + '</strong></p>' +
+    '</section>';
+  }
+
+  function htmlDadosNovo() {
+    return '<section class="cartao" aria-labelledby="t-dados">' +
+      '<h2 id="t-dados"><span>4 · Seus <em>dados</em></span></h2>' +
+      '<div class="campo" id="c-nome"><label for="nv-nome">Nome completo</label>' +
+        '<input id="nv-nome" autocomplete="name" maxlength="80" value="' + esc(N.nome) + '"><span class="msg"></span></div>' +
+      '<div class="linha2">' +
+        '<div class="campo" id="c-whats"><label for="nv-whats">WhatsApp</label>' +
+          '<input id="nv-whats" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" value="' + esc(fmtTel(N.whatsapp)) + '" placeholder="(47) 99999-9999"><span class="msg"></span></div>' +
+        '<div class="campo" id="c-cpf"><label for="nv-cpf">CPF</label>' +
+          '<input id="nv-cpf" inputmode="numeric" maxlength="14" value="' + esc(fmtCpf(N.cpf)) + '" placeholder="000.000.000-00"><span class="msg"></span></div>' +
+      '</div>' +
+      '<p class="end-det">O CPF é exigido para emitir o Pix. A confirmação do pedido chega no seu WhatsApp.</p>' +
+      '<div class="campo" id="c-obs"><label for="nv-obs">Observações <span class="opcional">(opcional)</span></label>' +
+        '<input id="nv-obs" maxlength="300" value="' + esc(N.obs) + '" placeholder="Ex.: aniversário, horário preferido"><span class="msg"></span></div>' +
+      '<input type="text" id="nv-site" name="site" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">' +
+    '</section>';
+  }
+
+  function htmlResumoNovo() {
+    var m = mistaoAtual(), ent = N.modalidade === 'entrega', b = bairroCat(N.bairro);
+    var pct = Number(N.cat.desconto_pix_percentual) || 0;
+    if (!m) return '<section class="cartao resumo-novo" id="nv-resumo"><h2>Resumo</h2><p class="end-det">Escolha um mistão para ver o valor.</p></section>';
+    var frete = ent ? (b ? Number(b.valor) : null) : 0;
+    var p = partesNome(m);
+    var linhas = '<tr><td>' + esc(p.titulo) + ' · ' + esc(m.doces) + ' doces</td><td>' + brl(m.preco) + '</td></tr>' +
+      '<tr><td>Taxa de entrega</td><td>' + (frete == null ? '—' : frete ? brl(frete) : 'Sem taxa') + '</td></tr>' +
+      '<tr class="total"><td>Total</td><td>' + brl(Number(m.preco) + (frete || 0)) + '</td></tr>';
+    return '<section class="cartao resumo-novo" id="nv-resumo" aria-labelledby="t-resnovo">' +
+      '<h2 id="t-resnovo">Resumo</h2>' +
+      '<table class="valores"><caption class="sr-only">Prévia do pedido</caption>' + linhas + '</table>' +
+      (pct ? '<p class="aviso info">No Pix você ganha ' + esc(pct) + '% de desconto nos doces. A forma de pagamento você escolhe na próxima tela.</p>' : '') +
+      '<div class="botoes"><button type="submit" class="botao cheio" id="btn-reservar">Reservar e ir para o pagamento</button></div>' +
+      '<div id="aviso-novo"></div>' +
+      '<p class="nota-termos">A vaga fica guardada por ' + esc(N.cat.minutos_reserva || 60) + ' minutos até o pagamento.</p>' +
+    '</section>';
+  }
+
+  function renderNovo() {
+    app.setAttribute('aria-busy', 'false');
+    app.innerHTML =
+      '<p class="kicker">Mistões Dutra</p>' +
+      '<h1 class="titulo" tabindex="-1">Faça seu <em>pedido</em></h1>' +
+      '<p class="sub">Escolha o mistão, a data e como quer receber. Leva menos de 2 minutos.</p>' +
+      '<form id="form-novo" novalidate>' +
+        htmlMistoes() + htmlDataNovo() + htmlEntregaNovo() + htmlDadosNovo() + htmlResumoNovo() +
+      '</form>';
+    ligarNovo();
+  }
+
+  function atualizarResumoNovo() {
+    var foco = document.activeElement && document.activeElement.id;
+    var sec = $('#nv-resumo'); if (!sec) return;
+    var aviso = $('#aviso-novo') ? $('#aviso-novo').innerHTML : '';
+    var t = document.createElement('div'); t.innerHTML = htmlResumoNovo();
+    sec.parentNode.replaceChild(t.firstChild, sec);
+    if (aviso && $('#aviso-novo')) $('#aviso-novo').innerHTML = aviso;
+    $('#btn-reservar') && foco === 'btn-reservar' && $('#btn-reservar').focus();
+  }
+
+  function lerCamposNovo() {
+    var v = function (id) { var el = document.getElementById(id); return el ? el.value : null; };
+    if (v('nv-data') != null) N.data = v('nv-data');
+    if (v('nv-endereco') != null) N.endereco = v('nv-endereco');
+    if (v('nv-bairro') != null) N.bairro = v('nv-bairro');
+    if (v('nv-cep') != null) N.cep = soDigitos(v('nv-cep'));
+    N.nome = v('nv-nome') || ''; N.whatsapp = soDigitos(v('nv-whats')); N.cpf = soDigitos(v('nv-cpf')); N.obs = v('nv-obs') || '';
+  }
+
+  function ligarNovo() {
+    var form = $('#form-novo');
+    Array.prototype.forEach.call(app.querySelectorAll('.tam'), function (bt) {
+      bt.addEventListener('click', function () {
+        lerCamposNovo();
+        N.tamanho = +bt.getAttribute('data-tam');
+        var m = mistaoAtual(); if (m && m.doces !== N.tamanho) N.codigo = '';
+        guardarNovo(); renderNovo();
+        var alvo = app.querySelector('.tam[data-tam="' + N.tamanho + '"]'); if (alvo) alvo.focus();
+      });
+    });
+    form.addEventListener('change', function (ev) {
+      var el = ev.target;
+      lerCamposNovo();
+      if (el.name === 'mistao') {
+        N.codigo = el.value; erroEntrega('c-mistao', '');
+        var min = dataMinima();
+        if (N.data && N.data < min) N.data = '';
+        var sec = $('#t-data').parentNode, t = document.createElement('div'); t.innerHTML = htmlDataNovo();
+        sec.parentNode.replaceChild(t.firstChild, sec); ligarData();
+      } else if (el.name === 'nv-modalidade') {
+        N.modalidade = el.value;
+        var sec2 = $('#t-receber').parentNode, t2 = document.createElement('div'); t2.innerHTML = htmlEntregaNovo();
+        sec2.parentNode.replaceChild(t2.firstChild, sec2); ligarEntregaNovo();
+        var alvo = app.querySelector('input[name="nv-modalidade"]:checked'); if (alvo) alvo.focus();
+      } else if (el.id === 'nv-bairro') {
+        erroEntrega('c-bairro', '');
+        var info = bairroCat(N.bairro); $('#nv-taxa').textContent = info ? brl(info.valor) : '—';
+      }
+      guardarNovo(); atualizarResumoNovo();
+    });
+    form.addEventListener('submit', function (ev) { ev.preventDefault(); reservarNovo(); });
+    ligarData(); ligarEntregaNovo();
+    var nome = $('#nv-nome'), wh = $('#nv-whats'), cpf = $('#nv-cpf');
+    nome.addEventListener('input', function () { erroEntrega('c-nome', ''); });
+    wh.addEventListener('input', function () { wh.value = fmtTel(wh.value); erroEntrega('c-whats', ''); });
+    cpf.addEventListener('input', function () { cpf.value = fmtCpf(cpf.value); erroEntrega('c-cpf', ''); });
+    [nome, wh, $('#nv-obs')].forEach(function (el) { el.addEventListener('blur', function () { lerCamposNovo(); guardarNovo(); }); });
+  }
+  function ligarData() {
+    var d = $('#nv-data'); if (d) d.addEventListener('input', function () { erroEntrega('c-data', ''); });
+  }
+  function ligarEntregaNovo() {
+    var cep = $('#nv-cep'), end = $('#nv-endereco');
+    if (cep) cep.addEventListener('input', function () { cep.value = fmtCep(cep.value); erroEntrega('c-cep', ''); });
+    if (end) end.addEventListener('input', function () { erroEntrega('c-end', ''); });
+  }
+
+  function validarNovo() {
+    var erros = [];
+    function e(id, msg) { erroEntrega(id, msg); if (msg) erros.push(id); }
+    e('c-mistao', mistaoAtual() ? '' : 'Escolha um dos mistões.');
+    var min = dataMinima();
+    e('c-data', !N.data ? 'Escolha a data.' : (min && N.data < min) ? 'A primeira data disponível é ' + dataBR(min) + '.' : '');
+    if (N.modalidade === 'entrega') {
+      e('c-end', String(N.endereco).trim().length < 6 ? 'Informe rua, número e complemento.' : '');
+      e('c-bairro', N.bairro ? '' : 'Escolha o bairro.');
+      e('c-cep', N.cep.length === 8 ? '' : 'CEP com 8 números.');
+    }
+    var nome = N.nome.trim();
+    e('c-nome', nome.split(/\s+/).length < 2 || nome.length < 5 ? 'Informe nome e sobrenome.' : '');
+    var tel = N.whatsapp.replace(/^55(?=\d{10,11}$)/, '');
+    e('c-whats', tel.length === 11 && tel[2] === '9' ? '' : 'Informe o WhatsApp com DDD, ex.: (47) 99999-9999.');
+    e('c-cpf', cpfValido(N.cpf) ? '' : 'CPF inválido. Confira os números.');
+    return erros;
+  }
+
+  function reservarNovo() {
+    if (S.ocupado) return;
+    lerCamposNovo(); guardarNovo();
+    $('#aviso-novo').innerHTML = '';
+    var erros = validarNovo();
+    if (erros.length) {
+      var c = document.getElementById(erros[0]);
+      var f = c && (c.querySelector('input, select') || null);
+      if (erros[0] === 'c-mistao') f = app.querySelector('input[name="mistao"]') || app.querySelector('.tam');
+      if (f) f.focus(); else if (c) c.scrollIntoView({ block: 'center' });
+      anunciar('Confira os campos destacados.');
+      return;
+    }
+    var corpo = {
+      codigo: N.codigo, data_entrega: N.data, modalidade: N.modalidade,
+      nome: N.nome.trim().replace(/\s+/g, ' '), whatsapp: N.whatsapp, cpf: N.cpf,
+      observacoes: N.obs.trim(), site: ($('#nv-site') || {}).value || ''
+    };
+    if (N.modalidade === 'entrega') { corpo.endereco = N.endereco.trim(); corpo.bairro = N.bairro; corpo.cep = N.cep; }
+    travar('Reservando seus doces…');
+    api('POST', 'checkout-novo', corpo).then(function (r) {
+      destravar();
+      if (r.aprovacao) return telaAprovacao(r);
+      if (!r.token) throw new ErroApi(200, 'resposta_invalida', 'Algo deu errado. Tente de novo em instantes.');
+      try { sessionStorage.removeItem(RASCUNHO_KEY); } catch (e) { /* ok */ }
+      S.token = r.token;
+      history.replaceState(null, '', location.pathname + '?p=' + encodeURIComponent(r.token));
+      carregar();
+    }).catch(function (e) {
+      destravar();
+      if (e && e.rede) return mostrarAviso($('#aviso-novo'), 'Não conseguimos conectar. Confira sua internet e tente de novo.', reservarNovo);
+      var campo = {
+        dados_invalidos: e.campo ? 'c-' + e.campo : null, cpf_invalido: 'c-cpf', telefone_invalido: 'c-whats',
+        antes_do_prazo: 'c-data', sem_vaga: 'c-data', data_bloqueada: 'c-data',
+        fora_da_area: 'c-bairro', bairro_nao_encontrado: 'c-bairro', endereco_invalido: 'c-end', cep_invalido: 'c-cep',
+        produto_invalido: 'c-mistao'
+      }[e && e.erro];
+      var msg = (e && e.mensagem) || 'Não foi possível reservar agora. Tente de novo.';
+      if (e && e.proximas_datas && e.proximas_datas.length) {
+        msg += ' Datas com vaga: ' + e.proximas_datas.map(function (d) { return diaSemana(d) + ' ' + dataBR(d); }).join(', ') + '.';
+      }
+      if (campo && document.getElementById(campo)) {
+        erroEntrega(campo, msg);
+        var f = document.getElementById(campo).querySelector('input, select'); if (f) f.focus();
+      }
+      mostrarAviso($('#aviso-novo'), msg);
+      anunciar(msg);
+    });
+  }
+
+  function telaAprovacao(r) {
+    try { sessionStorage.removeItem(RASCUNHO_KEY); } catch (e) { /* ok */ }
+    telaMensagem({
+      icone: '📋', titulo: 'Pedido recebido!', tituloHtml: 'Pedido <em>recebido!</em>',
+      textos: ['<strong>Pedido nº ' + esc(r.numero || '') + '</strong>',
+               esc(r.mensagem || 'Essa data está quase cheia. Nossa equipe vai confirmar a vaga e te mandar o link de pagamento no WhatsApp.')],
+      botoes: botaoWhats(r.numero ? 'Oi! Fiz o pedido ' + r.numero + ' pelo site e estou aguardando a confirmação.' : '', 'Falar com a Dutra', true),
+      anunciar: 'Pedido recebido. Aguardando confirmação da equipe.'
+    });
+  }
+
+  /* ------------------------------------------------------------------
    * Início
    * ------------------------------------------------------------------ */
   function iniciar() {
-    renderRodape();
+    renderFaixaTeste();
     if (!CFG.N8N_BASE && !CFG.MOCK) { telaInvalido(); return; }
     if (CFG.MOCK && !window.DutraMock) {
       carregarScript('/checkout/mock.js').then(carregar, function () { telaErroRede(iniciar); });

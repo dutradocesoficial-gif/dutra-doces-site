@@ -101,16 +101,120 @@ window.DutraMock = (function () {
   function resposta(status, json) {
     return new Promise(function (ok, falha) {
       setTimeout(function () {
-        if (status >= 400) falha({ status: status, erro: json.erro, mensagem: json.mensagem });
+        if (status >= 400) falha(Object.assign({ status: status }, json));
         else ok(JSON.parse(JSON.stringify(json)));
       }, 450 + Math.random() * 400);
     });
   }
-  function erro(status, codigo, msg) { return resposta(status, { erro: codigo, mensagem: msg }); }
+  function erro(status, codigo, msg, extra) { return resposta(status, Object.assign({ erro: codigo, mensagem: msg }, extra || {})); }
+
+  /* ---------- Pedido direto (sem link): catálogo e criação ----------
+   * Mesmos mistões e bairros do banco (tabelas produtos e frete_bairros) em 29/11/2026.
+   * Para testar data lotada, escolha qualquer dia 25. Dia 26: cai na aprovação da equipe.
+   */
+  var MISTOES = [
+    ['combo-50-classicos', 50, 110, 'Clássicos', '25 Brigadeiros + 25 Beijinhos'],
+    ['combo-50-gourmet', 50, 110, 'Misto Gourmet', '20 Brigadeiros + 15 Leite Ninho com Nutella + 15 Churros'],
+    ['combo-50-finos', 50, 110, 'Seleção Finos', '20 Bombons de Morango + 15 Trufas de Maracujá + 15 Prestígios'],
+    ['combo-100-chocolovers', 100, 190, 'Especial Chocolate', '30 Brigadeiros + 25 Sensação + 25 Cacau 50% + 20 Oreo'],
+    ['combo-100-misto-fino', 100, 190, 'Misto & Finos', '30 Brigadeiros + 25 Leite Ninho com Nutella + 25 Bombons de Morango + 20 Roche'],
+    ['combo-100-tradicional', 100, 190, 'Tradicional', '30 Brigadeiros + 30 Beijinhos + 20 Casadinhos + 20 Cajuzinhos'],
+    ['combo-150-tradicional', 150, 250, 'Festa Tradicional', '50 Brigadeiros + 40 Beijinhos + 30 Bicho de Pé + 30 Casadinhos'],
+    ['combo-150-gourmet-finos', 150, 250, 'Gourmet & Finos', '40 Brigadeiros + 30 Ninho com Nutella + 30 Churros + 25 Bombom Morango + 25 Bombom Uva'],
+    ['combo-150-variado', 150, 250, 'Mix Clássico & Amendoim', '40 Brigadeiros + 30 Beijinhos + 30 Paçoca + 25 Charge + 25 Coco Queimado'],
+    ['combo-200-tradicional', 200, 400, 'Mega Festa', '60 Brigadeiros + 50 Beijinhos + 30 Casadinhos + 30 Bicho de Pé + 30 Cajuzinhos'],
+    ['combo-200-premium', 200, 400, 'Premium Eventos', '40 Bombom Morango + 40 Nozes + 40 Roche + 40 Ninho com Nutella + 40 Brigadeiros'],
+    ['combo-200-gourmet', 200, 400, 'Seleção Gourmet', '50 Brigadeiros + 40 Ninho com Nutella + 40 Churros + 35 Oreo + 35 Torta de Limão'],
+    ['combo-250-gala', 250, 500, 'Gala Finos', '50 Bombom Morango + 50 Bombom Uva + 50 Nozes + 50 Trufa Maracujá + 50 Trufa Laka'],
+    ['combo-250-tradicional', 250, 500, 'Grande Evento', '80 Brigadeiros + 60 Beijinhos + 40 Casadinhos + 40 Bicho de Pé + 30 Coco Queimado'],
+    ['combo-250-completo', 250, 500, 'Mix da Casa', '60 Brigadeiros + 50 Ninho com Nutella + 50 Bombom Morango + 45 Churros + 45 Beijinhos']
+  ];
+  var BAIRROS = [
+    ['Estados', 'Balneário Camboriú', 12.5], ['Monte Alegre', 'Camboriú', 12.5], ['Municípios', 'Balneário Camboriú', 12.5],
+    ['Tabuleiro', 'Camboriú', 12.5], ['Barra', 'Balneário Camboriú', 15], ['Centro', 'Balneário Camboriú', 15],
+    ['Iate Clube', 'Balneário Camboriú', 15], ['Jardim Iate Clube', 'Balneário Camboriú', 15], ['Nações', 'Balneário Camboriú', 15],
+    ['Vila Real', 'Balneário Camboriú', 15], ['Ariribá', 'Balneário Camboriú', 17.5], ['Barra Sul', 'Balneário Camboriú', 17.5],
+    ['Nova Esperança', 'Balneário Camboriú', 17.5], ['São Judas Tadeu', 'Balneário Camboriú', 17.5],
+    ['Várzea do Ranchinho', 'Balneário Camboriú', 17.5], ['Pioneiros', 'Balneário Camboriú', 20]
+  ].map(function (b) { return { bairro: b[0], cidade: b[1], valor: b[2] }; });
+  var RETIRADA = 'R. Monte Bonete, 136 - Monte Alegre, Camboriú';
+  var seqPedido = 1100;
+
+  // Mesma regra do fn_data_minima: até 11h → amanhã; depois → depois de amanhã; acima de 200 doces → mínimo 3 dias.
+  function diaLocal(somaDias) {
+    var d = new Date(Date.now() - 3 * 3600000); d.setUTCDate(d.getUTCDate() + somaDias);
+    return d.toISOString().slice(0, 10);
+  }
+  function dataMinima(doces) {
+    var agora = new Date(Date.now() - 3 * 3600000);
+    var hm = agora.getUTCHours() * 60 + agora.getUTCMinutes();
+    var dias = hm <= 11 * 60 ? 1 : 2;
+    if (doces > 200) dias = Math.max(dias, 3);
+    return diaLocal(dias);
+  }
+  function catalogo() {
+    return {
+      agora: iso(Date.now()),
+      mistoes: MISTOES.map(function (m) {
+        return { codigo: m[0], doces: m[1], preco: m[2], titulo: m[3], composicao: m[4], data_minima: dataMinima(m[1]) };
+      }),
+      data_minima: dataMinima(50),
+      bairros: BAIRROS, endereco_retirada: RETIRADA, desconto_pix_percentual: 5, minutos_reserva: 60
+    };
+  }
+  function cpfOk(c) {
+    if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+    for (var t = 9; t < 11; t++) { var s = 0; for (var i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+    return true;
+  }
+  function criarPedido(c) {
+    if (c.site) return erro(400, 'dados_invalidos', 'Não foi possível concluir o pedido.');
+    var m = MISTOES.filter(function (x) { return x[0] === c.codigo; })[0];
+    if (!m) return erro(400, 'produto_invalido', 'Esse mistão não está mais disponível. Escolha outro.');
+    if (String(c.nome || '').trim().split(/\s+/).length < 2) return erro(400, 'dados_invalidos', 'Informe nome e sobrenome.', { campo: 'nome' });
+    var tel = String(c.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    if (tel.length !== 11) return erro(400, 'telefone_invalido', 'Informe o WhatsApp com DDD.');
+    if (!cpfOk(String(c.cpf || ''))) return erro(400, 'cpf_invalido', 'CPF inválido.');
+    var min = dataMinima(m[1]);
+    if (!c.data_entrega || c.data_entrega < min) return erro(400, 'antes_do_prazo', 'Para esse mistão, a primeira data é ' + min.slice(8, 10) + '/' + min.slice(5, 7) + '.', { data_minima: min });
+    var frete = 0, bairro = null;
+    if (c.modalidade === 'entrega') {
+      var b = BAIRROS.filter(function (x) { return x.bairro === c.bairro; })[0];
+      if (!b) return erro(400, 'fora_da_area', 'Ainda não entregamos nesse bairro. Você pode escolher retirada em ' + RETIRADA + '.');
+      if (String(c.endereco || '').trim().length < 6) return erro(400, 'endereco_invalido', 'Informe rua, número e complemento.');
+      if (String(c.cep || '').length !== 8) return erro(400, 'cep_invalido', 'Informe um CEP com 8 números.');
+      frete = b.valor; bairro = b.bairro;
+    }
+    if (c.data_entrega.slice(8, 10) === '25') {
+      var d0 = c.data_entrega;
+      return erro(409, 'sem_vaga', 'Essa data já está lotada.', { proximas_datas: [1, 2, 3].map(function (n) {
+        var d = new Date(d0 + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+      }) });
+    }
+    var numero = ++seqPedido;
+    if (c.data_entrega.slice(8, 10) === '26') {
+      return resposta(200, { aprovacao: true, numero: numero, mensagem: 'Essa data está quase cheia. Nossa equipe vai confirmar a vaga e te mandar o link de pagamento no WhatsApp.' });
+    }
+    var token = 'mock-site-' + numero;
+    var p = {
+      numero: numero, primeiro_nome: String(c.nome).trim().split(/\s+/)[0],
+      itens: [{ nome: 'Combo ' + m[1] + ' · ' + m[3] + ' (' + m[4] + ')', quantidade: 1 }],
+      quantidade_total: m[1], data_entrega: c.data_entrega.slice(8, 10) + '/' + c.data_entrega.slice(5, 7), modalidade: c.modalidade,
+      subtotal: m[2], frete: frete, desconto: 0, valor_total: m[2] + frete, valor_a_pagar: m[2] + frete,
+      parcela: 'integral', forma_pagamento: 'pix_integral', formas_permitidas: ['cartao', 'pix_integral', 'pix_50'],
+      entrega: { modalidade: c.modalidade, endereco: c.endereco || null, bairro: bairro, cep: c.cep || null, janela: null, taxa: frete, editavel: true, endereco_retirada: RETIRADA },
+      bairros_atendidos: BAIRROS
+    };
+    aplicarForma(p, 'pix_integral');
+    pedidos[token] = { status: 'aguardando_pagamento', expira: Date.now() + 60 * MIN, pedido: p, pixEm: null, pagoEm: null, cartao: 'pago' };
+    return resposta(200, { token: token, numero: numero });
+  }
 
   function chamar(metodo, rota, corpo) {
     var partes = rota.split('?');
     var nome = partes[0];
+    if (nome === 'checkout-catalogo') return resposta(200, catalogo());
+    if (nome === 'checkout-novo') return criarPedido(corpo || {});
     var token = corpo && corpo.token || new URLSearchParams(partes[1] || '').get('p') || '';
     if (token === 'mock-offline') {
       return new Promise(function (ok, falha) { setTimeout(function () { falha({ rede: true }); }, 700); });

@@ -15,10 +15,5 @@ window.DUTRA_CONFIG = {
   PAGBANK_ENV: 'sandbox',                     // 'sandbox' | 'production'
   WHATSAPP: '554791873186',                   // botão "Falar com a Dutra" no checkout — número do atendimento (bot). O 3331 fica só na página oficial
   MAX_PARCELAS: 6,
-  VENDEDOR: {                                 // rodapé obrigatório
-    nome_fantasia: 'Dutra Doces',
-    cnpj: '62.741.391/0001-52',
-    cidade: 'Camboriú/SC'
-  },
   MOCK: false                                 // true = funciona sem n8n, com dados falsos. Em produção: false
 };
