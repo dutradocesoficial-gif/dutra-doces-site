@@ -1,6 +1,6 @@
 # Checkout · Dutra Doces
 
-Página de pagamento em `https://checkout.dutradoces.com.br/checkout?p=TOKEN`.
+Página de pagamento em `https://dutradoces.com.br/checkout?p=TOKEN` (o subdomínio `checkout.` só redireciona para cá, preservando o `?p=`).
 É só front-end (HTML, CSS e JavaScript puros, sem framework). Toda regra de preço, pedido e
 credencial fica no n8n. A página não calcula nenhum valor: tudo o que aparece vem dos endpoints.
 

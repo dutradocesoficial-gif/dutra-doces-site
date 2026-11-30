@@ -3,6 +3,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/checkout",
+      "has": [
+        {
+          "type": "host",
+          "value": "checkout.dutradoces.com.br"
+        }
+      ],
+      "destination": "https://dutradoces.com.br/checkout",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
