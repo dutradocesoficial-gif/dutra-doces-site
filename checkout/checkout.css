@@ -326,3 +326,10 @@ main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 6px 16px
 /* cabeçalho vinho de ponta a ponta (a onda ocupava só a coluna com margem) */
 .topo { z-index: 0; padding-inline: 0; background: linear-gradient(180deg, rgba(107, 31, 42, .5) 0%, rgba(107, 31, 42, .18) 70%, transparent 100%); }
 .onda { height: 56px; margin-top: 10px; width: 100%; opacity: 1; }
+
+/* bolinha dos horários: os estilos de campo de texto não valem para o radio */
+.campo .forma input { width: 20px; min-height: 0; height: 20px; padding: 0; letter-spacing: normal; background: transparent; border: 1.5px solid var(--ouro); border-radius: 50%; box-shadow: none; }
+.campo .forma input:focus { box-shadow: 0 0 0 3px rgba(204, 154, 60, .25); }
+.campo .formas legend { font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ouro); margin-bottom: 10px; }
+.campo .forma { display: flex; flex-direction: row; align-items: center; gap: 14px; margin: 0; font-size: 1rem; letter-spacing: normal; text-transform: none; font-weight: 400; color: var(--creme); }
+.campo .forma .nome { font-size: 1.02rem; letter-spacing: .02em; text-transform: none; }
