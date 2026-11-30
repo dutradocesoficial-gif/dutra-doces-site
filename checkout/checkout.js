@@ -1048,7 +1048,7 @@
     var m = mistaoAtual();
     return (m && m.data_minima) || (N.cat && N.cat.data_minima) || '';
   }
-  var JANELAS_PADRAO = { entrega: ['10h às 12h', '14h às 16h', '18h às 19h'], retirada: ['12h às 13h', '16h às 17h'] };
+  var JANELAS_PADRAO = { entrega: ['10h às 12h', '14h às 16h', '18h às 19h'], retirada: ['13h às 18h'] };
   function janelasNovo() {
     var j = (N && N.cat && N.cat.janelas) || {};
     var l = j[N.modalidade];
@@ -1056,6 +1056,11 @@
   }
   function htmlJanelaNovo() {
     var ent = N.modalidade === 'entrega';
+    if (!ent) { // retirada: janela fixa, sem escolha
+      var fixa = janelasNovo()[0] || '';
+      N.janela = fixa;
+      return '<div class="campo" id="c-janela"><p class="aviso info">Retirada das <strong>' + esc(fixa.replace(/\s*às\s*/, ' às ')) + '</strong>. Venha buscar nesse horário.</p></div>';
+    }
     var lista = janelasNovo().map(function (j) {
       return '<label class="forma"><input type="radio" name="nv-janela" value="' + esc(j) + '"' + (j === N.janela ? ' checked' : '') + '>' +
         '<span><span class="nome">' + esc(j) + '</span></span></label>';
