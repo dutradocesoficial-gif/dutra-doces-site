@@ -272,7 +272,7 @@
 
   var abriuCheckout = false;
   function carregar() {
-    if (!S.token) { telaNovoPedido(); return; }
+    if (!S.token) { telaCarregando(); tsPedir().then(telaNovoPedido); return; }
     telaCarregando();
     var t0 = Date.now();
     api('GET', 'checkout-dados?p=' + tk()).then(function (d) {
@@ -1003,6 +1003,77 @@
   }
 
   /* ------------------------------------------------------------------
+   * Verificação anti-robô (Cloudflare Turnstile) — só no pedido direto (/checkout sem ?p=)
+   * A tela do pedido só abre depois da verificação. O token vai em `turnstile_token` no
+   * checkout-novo, e é o n8n que valida de verdade (esta tela sozinha não protege nada).
+   * O token vale uma vez e expira em ~5 min: depois de usado, o widget gera outro.
+   * ------------------------------------------------------------------ */
+  var TS = { id: null, token: '', esperando: [], api: null };
+  function tsAtivo() { return !CFG.MOCK && !!CFG.TURNSTILE_SITEKEY; }
+  function tsMontar() {
+    if ($('#gate')) return;
+    var g = document.createElement('div');
+    g.id = 'gate'; g.className = 'gate';
+    g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gate-t');
+    g.innerHTML = '<div class="gate-cx"><h1 id="gate-t">Só um instante</h1>' +
+      '<p>Confirme que você é uma pessoa para fazer seu pedido.</p>' +
+      '<div id="gate-ts"></div><div id="gate-aviso" class="aviso" role="alert" hidden></div></div>';
+    document.body.appendChild(g);
+  }
+  function tsVisivel(sim) {
+    var g = $('#gate'); if (!g) return;
+    g.classList.toggle('fora', !sim);
+    document.body.style.overflow = sim ? 'hidden' : '';
+  }
+  function tsErro() {
+    var a = $('#gate-aviso'); if (!a) return;
+    a.hidden = false;
+    a.innerHTML = '<p>Não conseguimos carregar a verificação. Desative bloqueadores de anúncio e tente de novo, ou fale com a gente.</p>' +
+      '<div class="gate-acoes"><button type="button" class="botao cheio" id="gate-tentar">Tentar de novo</button>' +
+      botaoWhats('Oi! Quero fazer um pedido de mistão.', 'Pedir pelo WhatsApp') + '</div>';
+    tsVisivel(true);
+    $('#gate-tentar').addEventListener('click', function () { a.hidden = true; a.innerHTML = ''; TS.api = null; tsIniciar(); });
+  }
+  function tsResolver(t) {
+    TS.token = t; tsVisivel(false);
+    var a = $('#gate-aviso'); if (a) { a.hidden = true; a.innerHTML = ''; }
+    var l = TS.esperando; TS.esperando = [];
+    l.forEach(function (ok) { ok(t); });
+  }
+  function tsIniciar() {
+    if (!TS.api) {
+      TS.api = (window.turnstile ? Promise.resolve() :
+        carregarScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'));
+    }
+    TS.api.then(function () {
+      if (TS.id !== null) { window.turnstile.reset(TS.id); return; }
+      TS.id = window.turnstile.render('#gate-ts', {
+        sitekey: CFG.TURNSTILE_SITEKEY, theme: 'dark', language: 'pt-br', 'refresh-expired': 'auto',
+        callback: tsResolver,
+        'expired-callback': function () { TS.token = ''; },
+        'error-callback': function () { tsErro(); return true; },
+        'before-interactive-callback': function () { tsVisivel(true); }
+      });
+    }, function () { TS.api = null; tsErro(); });
+  }
+  // Devolve o token (espera a verificação se ainda não houver). Sem Turnstile ativo, devolve '' na hora.
+  function tsPedir() {
+    if (!tsAtivo()) return Promise.resolve('');
+    if (TS.token) return Promise.resolve(TS.token);
+    return new Promise(function (ok) {
+      TS.esperando.push(ok);
+      tsMontar(); tsVisivel(true);
+      if (TS.id === null) tsIniciar();
+    });
+  }
+  // Usa o token e já prepara o próximo (o atual não serve mais)
+  function tsConsumir() {
+    var t = TS.token; TS.token = '';
+    if (TS.id !== null && window.turnstile) window.turnstile.reset(TS.id);
+    return t;
+  }
+
+  /* ------------------------------------------------------------------
    * Pedido direto (sem link do agente): /checkout sem ?p=
    * 1. GET  checkout-catalogo → mistões, bairros, prazos
    * 2. POST checkout-novo     → cria o pedido e devolve { token }
@@ -1330,12 +1401,14 @@
       anunciar('Confira os campos destacados.');
       return;
     }
+    if (tsAtivo() && !TS.token) { tsPedir().then(reservarNovo); return; }
     var corpo = {
       codigo: N.codigo, data_entrega: N.data, modalidade: N.modalidade, janela: N.janela,
       nome: N.nome.trim().replace(/\s+/g, ' '), whatsapp: N.whatsapp, cpf: N.cpf,
       observacoes: N.obs.trim(), site: ($('#nv-site') || {}).value || ''
     };
     if (N.modalidade === 'entrega') { corpo.endereco = N.endereco.trim(); corpo.bairro = N.bairro; corpo.cep = N.cep; }
+    if (tsAtivo()) corpo.turnstile_token = tsConsumir();
     travar('Reservando seus doces…');
     api('POST', 'checkout-novo', corpo).then(function (r) {
       destravar();
