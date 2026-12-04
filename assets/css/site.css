@@ -176,7 +176,11 @@ a { text-underline-offset: .2em; }
 .hero { position: relative; height: 100svh; min-height: 600px; max-height: 1000px; overflow: hidden; background: var(--ganache-3); }
 @media (min-width: 900px) { .hero { height: min(100svh, max(640px, 42.4vw)); } }
 .slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1.2s var(--ease), visibility 0s 1.2s; }
-.slide.ativo { opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease), visibility 0s; z-index: 1; }
+.slide.ativo { opacity: 1; visibility: visible; transition: opacity 1.2s var(--ease), visibility 0s; }
+/* o texto e os botões ficam acima da onda vinho (z-index 3 do .onda) */
+.hero .slide-txt { z-index: 4; }
+.slide .acoes { align-items: center; }
+.slide .acoes .btn { height: 3.6rem; min-height: 3.6rem; box-sizing: border-box; }
 .slide picture, .slide img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .slide img { object-fit: cover; object-position: 72% 50%; transform: scale(1.12); transform-origin: 70% 50%; }
 .slide.ativo img { animation: kenburns 9s linear forwards; }
