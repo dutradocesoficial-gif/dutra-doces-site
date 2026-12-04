@@ -109,7 +109,7 @@
             '<li><a href="/privacidade">Política de privacidade</a></li><li><a href="/termos">Termos de uso</a></li>' +
             '<li><a href="/privacidade#direitos">Seus dados (LGPD)</a></li></ul></div>' +
         '</div>' +
-        '<div class="base"><span>© ' + ano + ' Dutra Doces · CNPJ ' + CFG.CNPJ + '</span><span>Doces finos · desde 2001</span></div>' +
+        '<div class="base"><span>© ' + ano + ' Dutra Doces · ' + CFG.RAZAO_SOCIAL + ' · CNPJ ' + CFG.CNPJ + '</span><span>Doces finos · desde 2001</span><span style="flex-basis:100%">' + CFG.ENDERECO + '</span></div>' +
       '</div></footer>';
   }
 

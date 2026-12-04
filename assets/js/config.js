@@ -8,6 +8,8 @@ window.DUTRA_SITE = {
   WHATSAPP_2: '5548991012792',
   INSTAGRAM: 'dutradocesoficial',
   CNPJ: '62.741.391/0001-52',
+  RAZAO_SOCIAL: '62.741.391 Kelli Camila De Oliveira Moraes',
+  ENDERECO: 'Rua Monte Juliana, 287, Sala 01, Monte Alegre, Camboriú/SC',
 
   // Endereço que recebe os cadastros (revenda e atendimento) em JSON, via POST.
   // Ex.: 'https://SEU-N8N/webhook/site-lead'. Vazio = o lead segue só pelo WhatsApp.
