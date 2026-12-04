@@ -198,7 +198,7 @@ a { text-underline-offset: .2em; }
   position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(96px, 14vh, 140px);
   max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter);
 }
-@media (min-width: 900px) { .slide-txt { top: 50%; bottom: auto; transform: translateY(-42%); } }
+@media (min-width: 900px) { .slide-txt { top: 50%; bottom: auto; transform: translateY(-50%); padding-bottom: 40px; } }
 .slide-txt > * { max-width: 34rem; }
 .slide h1, .slide h2 { font-size: clamp(2.7rem, 6.4vw, 5.6rem); margin: .3em 0 .35em; text-wrap: balance; }
 .slide h1 em, .slide h2 em { color: var(--ouro-claro); }
