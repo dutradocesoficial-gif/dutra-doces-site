@@ -222,6 +222,10 @@ a { text-underline-offset: .2em; }
 @keyframes progresso { to { width: 100%; } }
 .dot span { position: absolute; top: -18px; left: 0; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--texto-suave); opacity: 0; transition: opacity .3s; white-space: nowrap; }
 .dot.ativo span, .dot:hover span { opacity: 1; }
+/* ajuste fino de cada rotulo (ordem dos banners em config.js) */
+.dot:nth-child(1) span { top: -12px; } /* Edicao de Natal: desce um pouco */
+.dot:nth-child(2) span { top: -28px; } /* Festas e casamentos: sobe mais */
+.dot:nth-child(3) span { top: -22px; } /* Seja revendedor: sobe, mas menos que festas */
 .hero-setas { display: flex; gap: 8px; }
 .seta { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--linha); display: grid; place-items: center; transition: background .3s, border-color .3s; }
 .seta:hover { background: var(--ouro); border-color: var(--ouro); color: var(--ganache); }
