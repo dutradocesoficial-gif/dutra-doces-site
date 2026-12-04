@@ -198,11 +198,11 @@ a { text-underline-offset: .2em; }
   position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(96px, 14vh, 140px);
   max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter);
 }
-@media (min-width: 900px) { .slide-txt { top: 50%; bottom: auto; transform: translateY(-50%); padding-bottom: 40px; } }
+@media (min-width: 900px) { .slide-txt { top: auto; bottom: 124px; transform: none; } }
 .slide-txt > * { max-width: 34rem; }
-.slide h1, .slide h2 { font-size: clamp(2.7rem, 6.4vw, 5.6rem); margin: .3em 0 .35em; text-wrap: balance; }
+.slide h1, .slide h2 { font-size: clamp(2.7rem, min(6.4vw, 9.5vh), 5.6rem); line-height: 1.02; margin: .12em 0 .22em; text-wrap: balance; }
 .slide h1 em, .slide h2 em { color: var(--ouro-claro); }
-.slide p { color: var(--texto-suave); font-size: clamp(1rem, 1.5vw, 1.15rem); margin-bottom: 1.8em; }
+.slide p { color: var(--texto-suave); font-size: clamp(1rem, 1.5vw, 1.15rem); margin-bottom: 1.3em; }
 .slide .acoes { display: flex; flex-wrap: wrap; gap: 12px; }
 .slide .anim { opacity: 0; transform: translateY(26px); }
 .slide.ativo .anim { opacity: 1; transform: none; transition: opacity .9s var(--ease), transform 1s var(--ease); }
@@ -222,10 +222,7 @@ a { text-underline-offset: .2em; }
 @keyframes progresso { to { width: 100%; } }
 .dot span { position: absolute; top: -18px; left: 0; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--texto-suave); opacity: 0; transition: opacity .3s; white-space: nowrap; }
 .dot.ativo span, .dot:hover span { opacity: 1; }
-/* ajuste fino de cada rotulo (ordem dos banners em config.js) */
-.dot:nth-child(1) span { top: -12px; } /* Edicao de Natal: desce um pouco */
-.dot:nth-child(2) span { top: -28px; } /* Festas e casamentos: sobe mais */
-.dot:nth-child(3) span { top: -22px; } /* Seja revendedor: sobe, mas menos que festas */
+
 .hero-setas { display: flex; gap: 8px; }
 .seta { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--linha); display: grid; place-items: center; transition: background .3s, border-color .3s; }
 .seta:hover { background: var(--ouro); border-color: var(--ouro); color: var(--ganache); }
