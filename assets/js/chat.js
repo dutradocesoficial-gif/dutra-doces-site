@@ -164,7 +164,7 @@
   function passoFone() {
     diz(['Prazer, <b>' + DD.esc(primeiro(L.nome)) + '</b>! Qual é o seu WhatsApp com DDD? Assim nosso time consegue falar com você depois.']).then(function () {
       pedeTexto({ tipo: 'tel', placeholder: '(48) 99999-9999', autocomplete: 'tel-national',
-        validar: function (v) { return DD.foneValido(v) ? '' : 'Hmm, esse número não fechou. Pode mandar com DDD? Ex.: (48) 99101-3331'; },
+        validar: function (v) { return DD.foneValido(v) ? '' : 'Hmm, esse número não fechou. Pode mandar com DDD? Ex.: (48) 99999-9999'; },
         mostrar: function (v) { return DD.mascaraFone(v); },
         ao: function (v) {
           L.whatsapp = DD.mascaraFone(v);

@@ -4,7 +4,7 @@
  * nunca coloque senha, token ou chave secreta aqui.
  */
 window.DUTRA_SITE = {
-  WHATSAPP: '5548991013331',          // atendimento principal (botões e chat)
+  WHATSAPP: '554791873186',          // atendimento principal (botões e chat)
   WHATSAPP_2: '5548991012792',
   INSTAGRAM: 'dutradocesoficial',
   CNPJ: '62.741.391/0001-52',

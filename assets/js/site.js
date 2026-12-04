@@ -101,7 +101,7 @@
             '<li><a href="/cardapio">Cardápio completo</a></li><li><a href="/festas">Festas e casamentos</a></li>' +
             '<li><a href="/revenda">Seja revendedor</a></li><li><a href="/nossa-historia">Nossa história</a></li></ul></div>' +
           '<div><h4>Fale com a gente</h4><ul>' +
-            '<li><a href="' + DD.whats('Olá! Vim pelo site da Dutra Doces.') + '" target="_blank" rel="noopener">WhatsApp (48) 99101-3331</a></li>' +
+            '<li><a href="' + DD.whats('Olá! Vim pelo site da Dutra Doces.') + '" target="_blank" rel="noopener">WhatsApp (47) 9187-3186</a></li>' +
             '<li><a href="' + DD.whats('Olá! Vim pelo site da Dutra Doces.', CFG.WHATSAPP_2) + '" target="_blank" rel="noopener">WhatsApp (48) 99101-2792</a></li>' +
             '<li><a href="https://instagram.com/' + CFG.INSTAGRAM + '" target="_blank" rel="noopener">@' + CFG.INSTAGRAM + '</a></li>' +
             '<li><a href="/atendimento">Atendimento online</a></li></ul></div>' +
