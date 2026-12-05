@@ -63,13 +63,33 @@
     .natal details[open] .seta { transform: rotate(180deg); }
     .opcoes { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 
-    .rodape { position: relative; width: 100%; height: 110px; flex: none;
+    .rodape { position: relative; width: 100%; height: clamp(90px, 22vw, 120px); flex: none; overflow: hidden;
       background: url("/assets/img/marca/onda-vinho-ouro.svg") center bottom / 100% 100% no-repeat; }
-    .rodape p { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--creme); }
+    @media (min-width: 900px) { .rodape { height: 90px; } }
+    .local { margin-top: 22px; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--caramelo); text-align: center; }
+
+    /* computador: foto do banner de Natal à esquerda, links à direita */
+    .banner { display: none; }
+    .lado { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; }
+    @media (min-width: 900px) {
+      body { display: grid; grid-template-columns: 1fr minmax(460px, 40%); align-items: stretch; }
+      .banner { display: block; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+      .banner img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; display: block; }
+      .banner::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(90deg, rgba(36,18,10,0) 70%, var(--chocolate) 100%); }
+      .lado { min-height: 100vh; }
+      main { padding-top: 24px; padding-bottom: 8px; }
+      .filete { margin: 18px auto; }
+      .banner { height: 100vh; height: 100dvh; }
+    }
     @media (prefers-reduced-motion: reduce) { .btn, .seta { transition: none; } }
   </style>
 </head>
 <body>
+  <figure class="banner" aria-hidden="true">
+    <img src="/assets/img/banners/natal-2560.webp" alt="" loading="lazy" width="2560" height="1086">
+  </figure>
+  <div class="lado">
   <main>
     <img class="logo" src="/assets/img/marca/logo-dutra-doces.svg" alt="Dutra Doces · doces finos desde 2001" width="210" height="166">
     <h1>Porque a vida tem que ser doce.</h1>
@@ -128,9 +148,11 @@
         </a>
       </li>
     </ul>
+    <p class="local">São José · Balneário Camboriú</p>
   </main>
 
-  <footer class="rodape" aria-label="Endereço"><p>São José · Balneário Camboriú</p></footer>
+  <footer class="rodape" aria-hidden="true"></footer>
+  </div>
 
   <script src="/assets/js/config.js"></script>
   <script>
