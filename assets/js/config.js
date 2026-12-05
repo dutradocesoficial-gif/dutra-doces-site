@@ -7,6 +7,7 @@ window.DUTRA_SITE = {
   WHATSAPP: '554791873186',          // atendimento principal (botões e chat)
   WHATSAPP_2: '5548991012792',
   INSTAGRAM: 'dutradocesoficial',
+  FACEBOOK: '',                       // endereço da página no Facebook (ex.: 'https://facebook.com/dutradoces'). Vazio = o botão some da página /links
   CNPJ: '62.741.391/0001-52',
   RAZAO_SOCIAL: '62.741.391 Kelli Camila De Oliveira Moraes',
   ENDERECO: 'Rua Monte Juliana, 287, Sala 01, Monte Alegre, Camboriú/SC',
