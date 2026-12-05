@@ -18,6 +18,7 @@ Fontes: Cormorant Garamond (títulos) e Manrope (textos), via Google Fonts.
 | `/privacidade` | `privacidade/index.html` | política de privacidade (LGPD) — **preencher os trechos `[PREENCHER]`** |
 | `/termos` | `termos/index.html` | termos de uso — **preencher os trechos `[PREENCHER]`** |
 | `/checkout` | `checkout/` | página de pagamento (ver `checkout/README.md`) |
+| `/links` | `links/index.html` | página de links da bio (Instagram): Mixtão de Natal (site ou WhatsApp), WhatsApp, site, revenda e Facebook (aparece quando `FACEBOOK` estiver no `config.js`) |
 
 ## Pastas
 
